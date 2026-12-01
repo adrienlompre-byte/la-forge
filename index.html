@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>La Forge</title>
 <meta name="theme-color" content="#8c1d4f">
 <link rel="manifest" href="manifest.webmanifest">
@@ -31,7 +31,7 @@ button{cursor:pointer;border:0;background:none;min-height:44px}
 input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
 :focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
-.top{background:var(--band);color:#fff;padding:18px 0 22px}
+.top{background:var(--band);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 22px}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .top small{opacity:.8;display:block;font-size:14px}
 .gear{color:#fff;width:44px;font-size:22px}
