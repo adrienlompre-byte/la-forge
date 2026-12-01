@@ -141,7 +141,7 @@ input,select{border-radius:12px;background:var(--card)}
 /* ---------- Données ---------- */
 const DAYS=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 const DAYL=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
-const SLOTS=[['pdj','Petit-déjeuner'],['dej','Déjeuner'],['din','Dîner'],['col','Collation']];
+const SLOTS=[['pdj','Petit-déjeuner'],['dej','Déjeuner'],['col','Collation de l’après-midi'],['din','Dîner']];
 const RAY={fl:'Fruits & légumes',bou:'Boucherie & volaille',fra:'Frais : œufs & végétal',epi:'Épicerie : céréales & légumineuses',con:'Conserves & bocaux',sur:'Surgelés',hui:'Huiles & condiments',bla:'Boulangerie',pla:'Placard / déjà à la maison'};
 // clé: [nom, rayon, unité, prix indicatif (€/kg, €/L ou €/pièce), conseil Leclerc, conseil Intermarché, astuce]
 const BV='Bio Village (si dispo)',IB='gamme bio Intermarché (si dispo)';
@@ -203,7 +203,7 @@ tofu_four:{n:'Tofu au four, brocoli, edamame & riz complet',t:'10 min actives ·
 boulettes_dahl:{n:'Boulettes de bœuf & dahl de lentilles corail',t:'15 min actives · 25 min en tout',k:602,p:58,g:63,l:10,i:[['boeuf',150],['lentilles_c',70],['tomates',150],['oignon',.5],['epinards',100],['pain',40],['curry']],s:['Préchauffe le four à 200 °C. Mélange le bœuf avec la moitié de l’oignon haché fin, sel, poivre et 1 c. à café de curry. Forme des boulettes et enfourne 15 min sur papier cuisson, sans huile.','Pendant ce temps, rince les lentilles corail et mets-les dans une casserole avec les tomates, le reste de l’oignon, le curry et 2 fois leur volume d’eau. Cuis 12 à 15 min à feu doux.','Ajoute les épinards dans le dahl 2 min avant la fin.','Sers avec le pain.']},
 papillote:{n:'Papillote de dinde, patate douce & pois chiches',t:'10 min actives · 30 min en tout',k:636,p:52,g:62,l:15,i:[['dinde',180],['patate_douce',200],['pois_chiches',100],['poireau',150],['huile_olive',1],['citron',.5],['epices']],s:['Préchauffe le four à 200 °C. Coupe la patate douce en cubes de 1,5 cm et le poireau en rondelles.','Sur une grande feuille de papier cuisson, dispose les légumes, les pois chiches rincés et l’escalope. Sel, poivre, paprika, jus de citron et 2 c. à soupe d’eau.','Ferme bien la papillote et enfourne 25 min.','Ajoute l’huile d’olive crue au moment de manger.']},
 omelette_four:{n:'Omelette espagnole au four & salade',t:'10 min actives · 30 min en tout',k:576,p:44,g:40,l:25,i:[['pdt',200],['oeuf',4],['blanc_oeuf',100],['oignon',.5],['epinards',100],['salade',.25],['huile_olive',.5],['sel']],s:['Préchauffe le four à 190 °C. Coupe les pommes de terre en fines rondelles et cuis-les 6 min au micro-ondes, couvertes, avec 2 c. à soupe d’eau.','Bats les œufs et les blancs avec sel, poivre, l’oignon émincé et les épinards.','Dans un petit plat tapissé de papier cuisson, mets les pommes de terre, verse les œufs et enfourne 18 à 20 min.','Sers avec la salade assaisonnée d’huile crue.']},
-shaker:{n:'Shaker whey & banane',t:'1 min',k:305,p:33,g:26,l:7,i:[['whey',30],['soja_lait',250],['banane',1]],s:['Secoue la whey avec la boisson soja dans un shaker.','Avec la banane, dans l’heure qui suit la séance.']},
+shaker:{n:'Shaker whey & banane',t:'1 min',k:305,p:33,g:26,l:7,i:[['whey',30],['soja_lait',250],['banane',1]],s:['Secoue la whey avec la boisson soja dans un shaker.','Avec la banane, l’après-midi, ou dans l’heure qui suit ta séance si tu t’entraînes à ce moment-là.']},
 oeufs_noix:{n:'Œufs durs, pomme & noix',t:'2 min (+10 min de cuisson seule)',k:316,p:14,g:18,l:19,i:[['oeuf',2],['pomme',1],['noix',15]],s:['Cuis les œufs 10 min dans l’eau bouillante. Astuce : prépares-en 6 d’un coup, ils se gardent 4 jours au frigo.','Accompagne d’une pomme et des noix.']},
 edamame_clem:{n:'Edamame & clémentines',t:'4 min',k:250,p:17,g:23,l:8,i:[['edamame',150],['clementine',2],['sel']],s:['Réchauffe les edamame 3 min au micro-ondes avec un peu d’eau et une pincée de sel.','Termine par les clémentines.']}};
 // plan : [recette, portions à cuisiner] ; 'r' = reste de la veille ; 'fam' = repas en famille
@@ -354,9 +354,17 @@ function vJour(){PLAN=planFor(monday());const d=dow(),key=today();const e=S.eate
  <div class="hero"><div class="ring"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" stroke="var(--line)" stroke-width="12"/><circle class="v" cx="75" cy="75" r="64" fill="none" stroke="var(--beet)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg><div><span class="num">${rest}</span><span class="mut">kcal restantes</span></div></div>
  <div class="trio"><div><span>Mangé</span><b>${k} kcal</b><div class="bar"><i style="width:${Math.min(100,k/T*100)}%;background:var(--beet)"></i></div></div><div><span>Protéines</span><b>${p} / ${P} g</b><div class="bar"><i style="width:${Math.min(100,p/P*100)}%"></i></div></div><div><span>Objectif</span><b>${T} kcal</b></div></div></div>
  ${thawTxt(d)?`<div class="note" style="border-color:var(--warn)">${thawTxt(d)}.</div>`:''}<h2>Repas du jour</h2>${SLOTS.map(([s,l])=>mealCard(d,s,l,key)).join('')}
+ ${vEau(d,key,t)}
  <h2>Sport</h2><div class="card">${t?`<div class="row sp wr"><div><b>${esc(t.n)}</b><div class="mut">${t.type==='muscu'?t.ex.length+' exercices + vélo '+(t.cardio||0)+' min':t.min+' min'} · ≈ ${burn(t)} kcal dépensées</div></div>${done?'<span class="pill g">Fait ✓</span>':`<button class="btn" data-start="${t.id}">Démarrer</button>`}</div>`:`<b>Jour de repos</b><div class="mut">Si tu as envie de bouger : 20 à 30 min de tapis de marche, tranquille.</div><button class="btn alt sm" data-start="TAP" style="margin-top:8px">Faire du tapis</button>`}</div>
  <h2>Pesée</h2><div class="card"><form class="row" data-form="w"><input type="number" step="0.1" inputmode="decimal" name="kg" placeholder="Poids en kg" aria-label="Poids en kg" style="flex:1"><button class="btn">Enregistrer</button></form><div class="mut" style="margin-top:6px">Dernière pesée : ${String(kgNow()).replace('.',',')} kg. Le matin à jeun, après les toilettes, c’est le plus fiable.</div></div>
  <div class="note">Mâche lentement chaque bouchée : c’est le conseil de ta fiche, et ça aide aussi à te sentir rassasié.</div></div>`}
+function waterGoal(t){return (S.settings.eau||2500)+(t&&t.type==='muscu'||t&&t.type==='cardio'?500:0)}
+function vEau(d,key,t){const ml=(S.water||{})[key]||0,G=waterGoal(t),n=Math.ceil(G/250),f=Math.floor(ml/250);const h=new Date().getHours();
+ const since=S.lastDrink?(Date.now()-S.lastDrink)/36e5:99;const nudge=ml<G&&h>=8&&h<22&&since>=2;
+ return`<h2>Hydratation</h2><div class="card"><div class="row sp"><div><b style="font-family:Manrope,Inter,sans-serif;font-size:22px">${(ml/1000).toFixed(2).replace('.',',').replace(/0$/,'')} L</b><span class="mut"> / ${(G/1000).toString().replace('.',',')} L${t?' (jour de sport : +0,5 L)':''}</span></div>${ml>=G?'<span class="pill g">Objectif atteint</span>':''}</div>
+ <div class="row wr" style="gap:4px;margin:10px 0" aria-hidden="true">${Array.from({length:n},(_,i)=>`<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 3h12l-1.6 16.2A2 2 0 0 1 14.4 21H9.6a2 2 0 0 1-2-1.8Z" fill="${i<f?'#3b8fd9':'none'}" stroke="${i<f?'#3b8fd9':'var(--line)'}" stroke-width="2" stroke-linejoin="round"/></svg>`).join('')}</div>
+ ${nudge?`<div class="note" style="margin:4px 0 10px">${S.lastDrink?'Ça fait plus de 2 h':'Pas encore bu aujourd’hui'} : pense à boire un verre d’eau.</div>`:''}
+ <div class="row wr"><button class="btn" data-water="250">+ 1 verre (25 cl)</button><button class="btn alt" data-water="500">+ 50 cl</button>${ml?'<button class="btn alt sm" data-water="-250" aria-label="Retirer un verre">↶</button>':''}</div></div>`}
 function vSemaine(){const td=repOff?-1:dow();return PLAN.map((day,i)=>{const t=dayTotals(i);const tpl=tplById(S.sched[i]);
  return`<div class="card" ${i===td?'style="outline:2px solid var(--beet)"':''}><div class="row sp wr"><h3>${DAYL[i][0].toUpperCase()+DAYL[i].slice(1)}${i===td?' · aujourd’hui':''}</h3><span class="mut">${t.k} kcal · ${t.p} g prot.${i===6?' + famille':''}</span></div>
  ${SLOTS.map(([s,l])=>{const m=day[s];if(m[0]==='fam')return`<div class="ing"><span class="mut">${l}</span><span>En famille</span></div>`;const r=R[m[0]];
@@ -510,6 +518,7 @@ function setSheet(){const st=S.settings;openSheet(sh('Réglages')+`<div class="w
  <label class="f"><span>Objectif calories par jour</span><input type="number" data-set="kcal" value="${st.kcal}"></label>
  <label class="f"><span>Objectif protéines par jour (g)</span><input type="number" data-set="prot" value="${st.prot}"></label>
  <label class="f"><span>Écarts autorisés par semaine</span><input type="number" data-set="ecarts" value="${st.ecarts}"></label>
+ <label class="f"><span>Objectif d’eau par jour, hors sport (ml)</span><input type="number" step="250" data-set="eau" value="${st.eau||2500}"></label>
  <label class="f"><span>Récupération entre séries (secondes)</span><input type="number" data-set="rest" value="${st.rest}"></label>
  <div class="note">Les objectifs se règlent ici. Fais-les valider par ton médecin si tu suis un traitement.</div>
  <h2>Sauvegarde</h2><p class="mut">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps (par exemple dans ton Google Drive) : elle te permet de tout récupérer sur un nouveau téléphone.</p>
@@ -521,6 +530,7 @@ function render(){nav();PLAN=planFor(monday());const V={jour:vJour,repas:vRepas,
  if(plansDirty){plansDirty=false;save()}
 }
 setInterval(tick,20000);
+setInterval(()=>{if(tab==='jour'&&!sheet&&!S.cur)render()},300000);
 
 /* ---------- Évènements ---------- */
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const D=b.dataset;
@@ -543,6 +553,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
  if(D.delw){S.weights=S.weights.filter(x=>x.d!==D.delw);save();render();return}
  if(D.ok){const[e,s]=D.ok.split('-').map(Number);const st=S.cur.ex[e].sets[s];st.ok=!st.ok;save();sessSheet();if(st.ok)restStart();return}
  if(D.addex){edSync();ED.ex.push({n:D.addex,s:3,r:10});edDraw($('[data-new]').dataset.new==='1');toast(D.addex+' ajouté');return}
+ if(D.water){const k=today();S.water=S.water||{};S.water[k]=Math.max(0,(S.water[k]||0)+Number(D.water));if(Number(D.water)>0)S.lastDrink=Date.now();
+  const ks=Object.keys(S.water).sort().slice(-30);S.water=Object.fromEntries(ks.map(x=>[x,S.water[x]]));save();render();return}
  if(D.delset){const[e,i]=D.delset.split('-').map(Number);S.cur.ex[e].sets.splice(i,1);save();sessSheet();return}
  if(D.addset){const e=S.cur.ex[Number(D.addset)];const l=e.sets[e.sets.length-1]||{r:10,kg:''};e.sets.push({r:l.r,kg:l.kg,ok:false});save();sessSheet();return}
  if(D.rt!==undefined){const v=Number(D.rt);if(!v||!RT)RT=null;else RT.end+=v*1000;restDraw();return}
