@@ -163,7 +163,16 @@ oeufs_noix:{n:'Œufs durs, pomme & noix',t:'2 min (+10 min de cuisson seule)',k:
 edamame_clem:{n:'Edamame & clémentines',t:'4 min',k:250,p:17,g:23,l:8,i:[['edamame',150],['clementine',2],['sel']],s:['Réchauffe les edamame 3 min au micro-ondes avec un peu d’eau et une pincée de sel.','Termine par les clémentines.']}};
 // plan : [recette, portions à cuisiner] ; 'r' = reste de la veille ; 'fam' = repas en famille
 const ECARTS=[['miel','1 c. à café de miel dans le porridge'],['pain_b','Du pain blanc ou une baguette au repas de famille'],['dessert','Une part de dessert sucré au repas de famille'],['sauce','Un plat en sauce au repas de famille']];
-const LIB={'Pectoraux':['Chest press (machine)','Développé incliné haltères','Pec deck / écarté machine','Développé couché barre'],'Dos':['Tirage vertical poulie','Tirage vertical prise serrée','Rowing assis poulie','Rowing machine','Face pull poulie'],'Épaules':['Développé épaules machine','Développé épaules haltères assis','Élévations latérales haltères'],'Bras':['Curl haltères','Curl marteau','Extension triceps poulie corde','Dips assistés machine'],'Jambes':['Presse à cuisses','Leg extension','Leg curl assis','Hip thrust machine','Mollets à la presse','Abducteurs machine'],'Gainage':['Planche (genoux si besoin)','Pallof press poulie','Crunch machine']};
+const LIB={
+'Pectoraux':['Développé couché barre','Développé couché haltères','Développé incliné barre','Développé incliné haltères','Développé décliné barre','Chest press (machine)','Développé incliné machine','Pec deck / écarté machine','Écarté couché haltères','Écarté incliné haltères','Écarté poulie vis-à-vis','Écarté poulie basse','Pompes','Pompes sur genoux','Dips (pectoraux)','Pull-over haltère'],
+'Dos':['Tractions','Tractions assistées machine','Tirage vertical poulie','Tirage vertical prise serrée','Tirage vertical prise inversée','Rowing assis poulie','Rowing machine','Rowing machine convergente','Rowing barre','Rowing haltère un bras','Rowing T-bar','Pull-over poulie bras tendus','Soulevé de terre','Soulevé de terre roumain','Extensions lombaires (banc 45°)','Face pull poulie','Shrugs haltères'],
+'Épaules':['Développé militaire barre','Développé épaules haltères assis','Développé épaules machine','Développé Arnold','Élévations latérales haltères','Élévations latérales poulie','Élévations latérales machine','Élévations frontales haltères','Oiseau haltères','Oiseau machine (reverse pec deck)','Rowing menton'],
+'Biceps':['Curl barre','Curl barre EZ','Curl haltères','Curl marteau','Curl incliné haltères','Curl pupitre (Larry Scott)','Curl poulie basse','Curl concentration','Curl machine'],
+'Triceps':['Extension triceps poulie corde','Extension triceps poulie barre','Extension triceps poulie au-dessus de la tête','Barre au front','Extension triceps haltère au-dessus de la tête','Kickback haltère','Dips assistés machine','Dips entre deux bancs','Développé couché prise serrée','Machine triceps'],
+'Quadriceps':['Squat barre','Squat goblet','Squat Smith machine','Hack squat (machine)','Presse à cuisses','Leg extension','Fentes haltères','Fentes bulgares','Step-up sur banc'],
+'Ischios & fessiers':['Leg curl assis','Leg curl allongé','Soulevé de terre jambes tendues','Hip thrust machine','Hip thrust barre','Pont fessier','Abducteurs machine','Adducteurs machine','Kickback fessier poulie','Good morning'],
+'Mollets':['Mollets à la presse','Mollets debout machine','Mollets assis machine'],
+'Abdos & gainage':['Planche (genoux si besoin)','Planche latérale','Crunch','Crunch machine','Crunch poulie','Relevés de jambes','Relevés de genoux (chaise romaine)','Russian twist','Pallof press poulie','Roulette abdominale','Mountain climbers','Dead bug']};
 const ACT={velo:['Vélo',6],boxe:['Boxe',6],tapis:['Tapis de marche',3.5],muscu:['Musculation',4.5]};
 const ex=(n,s,r)=>({n,s,r});
 const TPL0=[
@@ -261,7 +270,7 @@ const $=s=>document.querySelector(s);
 const kgNow=()=>{const w=[...S.weights].sort((a,b)=>a.d<b.d?-1:1);return w.length?w[w.length-1].kg:100};
 const tplById=id=>S.tpl.find(t=>t.id===id);
 const yt=n=>`<a class="pill" style="text-decoration:none;color:var(--beet)" href="https://www.youtube.com/results?search_query=${encodeURIComponent(n+' exécution musculation')}" target="_blank" rel="noopener">▶ Vidéo</a>`;
-const exMET=n=>{n=n.toLowerCase();if(/curl|extension|élévation|mollet|abduct|crunch|planche|pallof|face pull|pec deck|écarté/.test(n))return 3.5;if(/presse|squat|hip thrust|soulevé|fente/.test(n))return 6;return 5};
+const exMET=n=>{n=n.toLowerCase();if(/curl|extension|élévation|mollet|abduct|adduct|crunch|planche|pallof|face pull|pec deck|écarté|kickback|oiseau|shrug|relevé|twist|dead bug|roulette|pull-over|barre au front|machine triceps|pont fessier/.test(n))return 3.5;if(/presse|squat|hip thrust|soulevé|fente|step-up|good morning|mountain/.test(n))return 6;return 5};
 const exK=(n,sets)=>Math.round(sets*(exMET(n)-1)*kgNow()*(45+(S.settings.rest||90))/3600);
 const burn=(t,min)=>{if(!t)return 0;const kg=kgNow();let k=0;
  if(t.type==='muscu'){k+=t.ex&&t.ex.length?t.ex.reduce((a,e)=>a+exK(e.n,e.s),0):(ACT.muscu[1]-1)*kg*(min??t.min)/60;if(t.cardio)k+=(ACT.velo[1]-1)*kg*t.cardio/60}
@@ -441,8 +450,12 @@ function edDraw(isNew){const t=ED;const opts=Object.entries(LIB).map(([g,a])=>`<
  :`<label class="f"><span>Vélo après la séance (min, 0 = aucun)</span><input type="number" data-ed="cardio" value="${t.cardio||0}"></label>
  <h2>Exercices</h2><div class="ed mut" style="font-size:13px"><span>Exercice</span><span>Séries</span><span>Rép.</span></div>
  ${t.ex.map((e,i)=>`<div class="card" style="padding:10px"><div class="ed"><input data-exn="${i}" value="${esc(e.n)}" aria-label="Nom"><input type="number" data-exs="${i}" value="${e.s}" aria-label="Séries"><input type="number" data-exr="${i}" value="${e.r}" aria-label="Répétitions"></div><div class="row" style="justify-content:flex-end"><span class="mut" style="margin-right:auto">≈ ${exK(e.n,e.s)} kcal</span>${yt(e.n)}<button class="btn alt sm" data-mv="${i}:-1" aria-label="Monter">↑</button><button class="btn alt sm" data-mv="${i}:1" aria-label="Descendre">↓</button><button class="btn alt sm" data-rmex="${i}">Retirer</button></div></div>`).join('')||'<p class="mut">Aucun exercice pour l’instant.</p>'}
- <div class="card"><label class="f" style="margin-top:0"><span>Ajouter depuis la liste</span><select data-addlib><option value="">Choisir un exercice…</option>${opts}</select></label><div class="row"><input data-custom placeholder="…ou tape un exercice" style="flex:1"><button class="btn alt" data-act="addcustom">Ajouter</button></div></div>`}
+ <div class="card"><label class="f" style="margin-top:0"><span>Ajouter un exercice (${Object.values(LIB).flat().length} au choix)</span><input data-exsearch placeholder="Rechercher : curl, presse, poulie…" autocomplete="off"></label><div id="exres">${exRes('')}</div><div class="row"><input data-custom placeholder="…ou tape un exercice" style="flex:1"><button class="btn alt" data-act="addcustom">Ajouter</button></div></div>`}
  <div class="row" style="margin:18px 0"><button class="btn" data-act="savetpl" style="flex:1">Enregistrer</button>${isNew?'':'<button class="btn alt" data-act="deltpl">Supprimer</button>'}</div></div>`,true)}
+function exRes(q){q=q.trim().toLowerCase();const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const nq=norm(q);
+ const btn=n=>`<button class="btn alt sm" data-addex="${esc(n)}" style="margin:3px 4px 3px 0">+ ${esc(n)}</button>`;
+ if(nq)return Object.entries(LIB).map(([g,a])=>{const f=a.filter(n=>norm(n).includes(nq)||norm(g).includes(nq));return f.length?`<div class="mut" style="margin-top:6px">${g}</div>${f.map(btn).join('')}`:''}).join('')||'<p class="mut">Aucun exercice trouvé : tape-le ci-dessous pour l’ajouter.</p>';
+ return Object.entries(LIB).map(([g,a])=>`<details style="margin:4px 0"><summary style="cursor:pointer;min-height:36px;padding:6px 0"><b>${g}</b> <span class="mut">(${a.length})</span></summary>${a.map(btn).join('')}</details>`).join('')}
 function edSync(){document.querySelectorAll('[data-ed]').forEach(i=>{const k=i.dataset.ed;ED[k]=['min','cardio'].includes(k)?Number(i.value)||0:i.value});
  document.querySelectorAll('[data-exn]').forEach(i=>ED.ex[i.dataset.exn].n=i.value);document.querySelectorAll('[data-exs]').forEach(i=>ED.ex[i.dataset.exs].s=Math.max(1,Number(i.value)||1));document.querySelectorAll('[data-exr]').forEach(i=>ED.ex[i.dataset.exr].r=Number(i.value)||0)}
 function setSheet(){const st=S.settings;openSheet(sh('Réglages')+`<div class="wrap">
@@ -481,6 +494,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
  if(D.edit){editSheet(D.edit);return}
  if(D.delw){S.weights=S.weights.filter(x=>x.d!==D.delw);save();render();return}
  if(D.ok){const[e,s]=D.ok.split('-').map(Number);const st=S.cur.ex[e].sets[s];st.ok=!st.ok;save();sessSheet();if(st.ok)restStart();return}
+ if(D.addex){edSync();ED.ex.push({n:D.addex,s:3,r:10});edDraw($('[data-new]').dataset.new==='1');toast(D.addex+' ajouté');return}
  if(D.delset){const[e,i]=D.delset.split('-').map(Number);S.cur.ex[e].sets.splice(i,1);save();sessSheet();return}
  if(D.addset){const e=S.cur.ex[Number(D.addset)];const l=e.sets[e.sets.length-1]||{r:10,kg:''};e.sets.push({r:l.r,kg:l.kg,ok:false});save();sessSheet();return}
  if(D.rt!==undefined){const v=Number(D.rt);if(!v||!RT)RT=null;else RT.end+=v*1000;restDraw();return}
@@ -516,6 +530,7 @@ document.addEventListener('change',ev=>{const el=ev.target,D=el.dataset;
 document.addEventListener('submit',ev=>{const f=ev.target;if(f.dataset.form!=='w')return;ev.preventDefault();
  const kgI=f.querySelector('[name=kg]'),dI=f.querySelector('[name=d]');const kg=Number(String(kgI.value).replace(',','.'));if(!(kg>30&&kg<400)){toast('Indique un poids valide');return}
  const d=dI?.value||today();S.weights=S.weights.filter(x=>x.d!==d);S.weights.push({d,kg});save();render();toast('Pesée enregistrée')});
+document.addEventListener('input',ev=>{if(ev.target.dataset.exsearch!==undefined){const r=$('#exres');if(r)r.innerHTML=exRes(ev.target.value)}});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)){tab=h;render()}});
 render();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
