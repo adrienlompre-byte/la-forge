@@ -413,6 +413,7 @@ function mealCard(d,slot,label,dateKey){const m=mealOf(d,slot);
 function dayTotals(d){let k=0,p=0;for(const[s]of SLOTS){const m=PLAN[d][s];if(!OUT[m[0]]){k+=R[m[0]].k;p+=R[m[0]].p}}return{k,p}}
 function vJour(){PWK=monday();usePlan(PWK);const d=dow(),key=today();const e=S.eaten[key]||{};let k=0,p=0;
  for(const[s]of SLOTS){const m=PLAN[d][s];if(e[s]&&!OUT[m[0]]){k+=R[m[0]].k;p+=R[m[0]].p}}
+ const XT=((S.extra||{})[key]||[]);XT.forEach(x=>{k+=x.k||0;p+=x.p||0});
  const T=S.settings.kcal,P=S.settings.prot,rest=Math.max(0,T-k),C=2*Math.PI*64,off=C*(1-Math.min(1,k/T));
  const t=tplById(S.sched[d]);const done=S.logs.some(l=>l.date===key);
  const date=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
@@ -420,6 +421,8 @@ function vJour(){PWK=monday();usePlan(PWK);const d=dow(),key=today();const e=S.e
  <div class="hero"><div class="ring"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" stroke="var(--line)" stroke-width="12"/><circle class="v" cx="75" cy="75" r="64" fill="none" stroke="var(--beet)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg><div><span class="num">${rest}</span><span class="mut">kcal restantes</span></div></div>
  <div class="trio"><div><span>Mangé · objectif ${T}</span><b>${k} kcal</b><div class="bar"><i style="width:${Math.min(100,k/T*100)}%;background:var(--beet)"></i></div></div><div><span>Protéines</span><b>${p} / ${P} g</b><div class="bar"><i style="width:${Math.min(100,p/P*100)}%"></i></div></div></div></div>
  ${thawTxt(d)?`<div class="note" style="border-color:var(--warn)">${thawTxt(d)}.</div>`:''}<h2>Repas du jour</h2>${SLOTS.map(([s,l])=>mealCard(d,s,l,key)).join('')}
+ <h2>En plus aujourd’hui</h2><div class="card">${XT.length?XT.map((x,i)=>`<div class="row sp ing"><span>${esc(x.n)}<span class="mut" style="display:block;font-size:13px">${esc(x.q||'')}</span></span><span class="row"><b>${x.k} kcal</b><button class="mut" data-delx="${i}" aria-label="Retirer">✕</button></span></div>`).join(''):'<p class="mut" style="margin:0 0 8px">Un gâteau, une boisson, un grignotage : ajoute-le ici.</p>'}
+ <button class="btn" data-act="addx" style="width:100%;margin-top:8px">+ Ajouter un aliment</button></div>
  ${vEau(d,key,t)}
  <h2>Sport</h2><div class="card">${t?`<div class="row sp wr"><div><b>${esc(t.n)}</b><div class="mut">${t.type==='muscu'?t.ex.length+' exos':t.min+' min'} · ≈ ${burn(t)} kcal</div></div>${done?'<span class="pill g">Fait ✓</span>':`<button class="btn" data-start="${t.id}">Démarrer</button>`}</div>`:`<div class="row sp"><b>Repos</b><button class="btn alt sm" data-start="TAP">Tapis de marche</button></div>`}</div>
  <h2>Pesée</h2><div class="card"><form class="row" data-form="w"><input type="number" step="0.1" inputmode="decimal" name="kg" placeholder="Poids en kg" aria-label="Poids en kg" style="flex:1"><button class="btn">Enregistrer</button></form></div>
@@ -616,6 +619,28 @@ async function enablePush(){try{if(!('serviceWorker' in navigator)||!('PushManag
  const reg=await navigator.serviceWorker.ready;const old=await reg.pushManager.getSubscription();if(old)await old.unsubscribe();
  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pub});
  S.push={sub:sub.toJSON(),pub:b64u(pub),priv:j.d};S.pushSync=0;save();setSheet();toast('Notifications activées');queuePushSync()}catch(e){toast('Activation impossible : '+(e.message||e))}}
+/* Aliments hors plan : recherche Open Food Facts */
+let xTimer=null,xAbort=null,xRes=[];
+function xSheet(){openSheet(sh('Ajouter un aliment')+`<div class="wrap" style="padding-top:12px">
+ <input data-xq placeholder="Rechercher : pastel de nata, pain au lait…" autocomplete="off" style="width:100%">
+ <div class="mut" style="font-size:13px;margin:6px 0">Recherche en ligne dans Open Food Facts (base libre de plus de 3 millions de produits).</div>
+ <div id="xres"></div>
+ <details class="card"><summary style="cursor:pointer;min-height:36px;font-weight:600">Saisir à la main</summary>
+ <input data-xn placeholder="Nom" style="width:100%;margin-top:8px"><div class="row" style="margin-top:8px"><input type="number" inputmode="numeric" data-xk placeholder="kcal" style="flex:1"><input type="number" inputmode="numeric" data-xp placeholder="Protéines (g)" style="flex:1"></div>
+ <button class="btn" data-act="xmanual" style="width:100%;margin-top:8px">Ajouter</button></details></div>`);setTimeout(()=>$('[data-xq]')?.focus(),50)}
+async function xSearch(q){const box=$('#xres');if(!box)return;if(q.trim().length<3){box.innerHTML='';return}
+ box.innerHTML='<p class="mut">Recherche…</p>';if(xAbort)xAbort.abort();xAbort=new AbortController();const to=setTimeout(()=>xAbort.abort(),9000);
+ try{const u='https://fr.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=25&lc=fr&fields=code,product_name,product_name_fr,brands,nutriments,serving_quantity,serving_size&search_terms='+encodeURIComponent(q.trim());
+  const r=await fetch(u,{signal:xAbort.signal});const j=await r.json();clearTimeout(to);
+  xRes=(j.products||[]).map(p=>{const n=p.nutriments||{};const k100=Number(n['energy-kcal_100g']??(n['energy_100g']?n['energy_100g']/4.184:NaN));return{n:(p.product_name_fr||p.product_name||'').trim(),b:(p.brands||'').split(',')[0].trim(),k100,p100:Number(n.proteins_100g)||0,sq:Number(p.serving_quantity)||0,ss:p.serving_size||''}}).filter(x=>x.n&&x.k100>=0&&isFinite(x.k100));
+  box.innerHTML=xRes.length?xRes.map((x,i)=>`<button class="card" data-xpick="${i}" style="display:block;width:100%;text-align:left;margin:8px 0"><b>${esc(x.n)}</b>${x.b?` <span class="mut">· ${esc(x.b)}</span>`:''}<div class="mut" style="font-size:13px">${Math.round(x.k100)} kcal / 100 g${x.sq?` · portion ${esc(x.ss||x.sq+' g')} = ${Math.round(x.k100*x.sq/100)} kcal`:''}</div></button>`).join(''):'<p class="mut">Rien trouvé. Essaie un autre mot, ou saisis-le à la main.</p>'}
+ catch(e){clearTimeout(to);if(e.name!=='AbortError'||!navigator.onLine)box.innerHTML='<p class="mut">Recherche impossible (pas de connexion ?). Tu peux le saisir à la main.</p>'}}
+function xPick(i){const x=xRes[i];if(!x)return;const def=x.sq||100;
+ openSheet(sh(esc(x.n))+`<div class="wrap" style="padding-top:12px"><div class="card"><div class="mut">${Math.round(x.k100)} kcal et ${x.p100.toFixed(1).replace('.',',')} g de protéines pour 100 g</div>
+ ${x.sq?`<div class="row wr" style="margin-top:10px">${[1,2,3].map(n=>`<button class="btn alt sm" data-xg="${x.sq*n}">${n} portion${n>1?'s':''} (${Math.round(x.sq*n)} g)</button>`).join('')}</div>`:''}
+ <label class="f"><span>Quantité mangée (g)</span><input type="number" inputmode="decimal" data-xgram value="${def}"></label>
+ <div class="row sp"><b id="xkc">${Math.round(x.k100*def/100)} kcal</b><button class="btn" data-xadd="${i}">Ajouter</button></div></div></div>`)}
+function xAdd(item){const k=today();S.extra=S.extra||{};(S.extra[k]=S.extra[k]||[]).push(item);const ks=Object.keys(S.extra).sort().slice(-30);S.extra=Object.fromEntries(ks.map(x=>[x,S.extra[x]]));save();closeSheet();render();toast(item.n+' ajouté')}
 function setSheet(){const st=S.settings;openSheet(sh('Réglages')+`<div class="wrap">
  <label class="f"><span>Objectif calories par jour</span><input type="number" data-set="kcal" value="${st.kcal}"></label>
  <label class="f"><span>Objectif protéines par jour (g)</span><input type="number" data-set="prot" value="${st.prot}"></label>
@@ -662,6 +687,11 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   openSheet(sh(nm(k))+`<div class="wrap" style="padding-top:12px">${(ALT[k]||[]).filter(([x])=>!DIS()[x]).map(([x])=>opt('sub:'+k+':'+ALT[k].findIndex(a=>a[0]===x),'Remplacer par '+nm(x).toLowerCase(),'Cette semaine, recettes mises à jour')).join('')}
   ${opt('dis:'+k,'Je n’aime pas',(ALT[k]||[]).some(([x])=>!DIS()[x])?'Toujours remplacé, et les recettes qui en dépendent sont évitées':'Retiré des recettes, et les recettes qui en dépendent sont évitées')}
   ${opt('off:'+k,'Retirer de la liste cette semaine','')}${srcs.map(x=>opt('back:'+x,'Remettre '+nm(x).toLowerCase(),'')).join('')}</div>`);return}
+ if(D.delx!==undefined){const k=today();S.extra[k].splice(Number(D.delx),1);save();render();return}
+ if(D.xpick!==undefined){xPick(Number(D.xpick));return}
+ if(D.xg){const i=$('[data-xgram]');i.value=D.xg;i.dispatchEvent(new Event('input',{bubbles:true}));return}
+ if(D.xadd!==undefined){const x=xRes[Number(D.xadd)];const g=Number(String($('[data-xgram]').value).replace(',','.'))||0;if(g<=0){toast('Indique une quantité');return}
+  xAdd({n:x.n,q:Math.round(g)+' g'+(x.b?' · '+x.b:''),k:Math.round(x.k100*g/100),p:Math.round(x.p100*g/100)});return}
  if(D.undis){delete S.dislike[D.undis];save();setSheet();render();return}
  if(D.im){const[a,k,i]=D.im.split(':');const wk=SHK();S.subs=S.subs||{};const m=S.subs[wk]=S.subs[wk]||{};
   if(a==='sub')m[k]=Number(i);else if(a==='off')m[k]='x';else if(a==='back'){delete m[k];if(S.dislike)delete S.dislike[k]}
@@ -693,6 +723,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
  if(a==='savetpl'){edSync();if(!ED.n.trim())ED.n='Séance';const i=S.tpl.findIndex(t=>t.id===ED.id);if(i>=0)S.tpl[i]=ED;else S.tpl.push(ED);ED=null;save();closeSheet();render();toast('Séance type enregistrée');return}
  if(a==='deltpl'){if(b.dataset.sure){S.tpl=S.tpl.filter(t=>t.id!==ED.id);S.sched=S.sched.map(x=>x===ED.id?'':x);ED=null;save();closeSheet();render()}else{b.dataset.sure=1;b.textContent='Confirmer ?'}return}
  if(a==='export'){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='la-forge-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
+ if(a==='addx'){xSheet();return}
+ if(a==='xmanual'){const n=($('[data-xn]').value||'').trim(),k=Number($('[data-xk]').value),p=Number($('[data-xp]').value)||0;if(!n||!(k>0)){toast('Indique un nom et les calories');return}xAdd({n,q:'saisi à la main',k:Math.round(k),p:Math.round(p)});return}
  if(a==='enablepush'){enablePush();return}
  if(a==='savetok'){const v=($('[data-tok]')?.value||'').trim();if(!/^(github_pat_|ghp_)/.test(v)){toast('Ce jeton ne ressemble pas à un jeton GitHub');return}try{localStorage.setItem(GHK,v)}catch(e){}setSheet();syncPush();return}
  if(a==='forgettok'){try{localStorage.removeItem(GHK)}catch(e){}setSheet();return}
@@ -720,7 +752,9 @@ document.addEventListener('change',ev=>{const el=ev.target,D=el.dataset;
 document.addEventListener('submit',ev=>{const f=ev.target;if(f.dataset.form!=='w')return;ev.preventDefault();
  const kgI=f.querySelector('[name=kg]'),dI=f.querySelector('[name=d]');const kg=Number(String(kgI.value).replace(',','.'));if(!(kg>30&&kg<400)){toast('Indique un poids valide');return}
  const d=dI?.value||today();S.weights=S.weights.filter(x=>x.d!==d);S.weights.push({d,kg});save();render();toast('Pesée enregistrée')});
-document.addEventListener('input',ev=>{if(ev.target.dataset.exsearch!==undefined){const r=$('#exres');if(r)r.innerHTML=exRes(ev.target.value)}});
+document.addEventListener('input',ev=>{if(ev.target.dataset.xq!==undefined){clearTimeout(xTimer);const v=ev.target.value;xTimer=setTimeout(()=>xSearch(v),450);return}
+ if(ev.target.dataset.xgram!==undefined){const x=xRes[Number($('[data-xadd]')?.dataset.xadd)];const g=Number(String(ev.target.value).replace(',','.'))||0;const o=$('#xkc');if(x&&o)o.textContent=Math.round(x.k100*g/100)+' kcal';return}
+ if(ev.target.dataset.exsearch!==undefined){const r=$('#exres');if(r)r.innerHTML=exRes(ev.target.value)}});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)){tab=h;render()}});
 render();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
