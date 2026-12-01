@@ -71,7 +71,7 @@ ol.steps{padding-left:22px}ol.steps li{margin:0 0 10px}
 .shop.done b{text-decoration:line-through;opacity:.55}
 .seg{display:inline-flex;background:var(--card);border-radius:12px;padding:3px}
 .seg button{border-radius:10px;padding:4px 14px;min-height:38px}.seg button[aria-pressed=true]{background:var(--bg);font-weight:600;box-shadow:0 1px 3px #0002}
-.set{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:center;margin:6px 0}
+.set{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 44px 36px;gap:8px;align-items:center;margin:6px 0}
 .set input{width:100%;text-align:center}.set.ok input{border-color:var(--leaf)}
 .rest{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--band);color:#fff;padding:10px 0 calc(12px + env(safe-area-inset-bottom))}
 .rest .num{font-size:44px;line-height:1}.rest button{color:#fff;background:#ffffff22;border-radius:10px;padding:0 14px}
@@ -260,6 +260,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const $=s=>document.querySelector(s);
 const kgNow=()=>{const w=[...S.weights].sort((a,b)=>a.d<b.d?-1:1);return w.length?w[w.length-1].kg:100};
 const tplById=id=>S.tpl.find(t=>t.id===id);
+const yt=n=>`<a class="pill" style="text-decoration:none;color:var(--beet)" href="https://www.youtube.com/results?search_query=${encodeURIComponent(n+' exécution musculation')}" target="_blank" rel="noopener">▶ Vidéo</a>`;
 const burn=(t,min)=>{if(!t)return 0;const kg=kgNow();let k=0;
  if(t.type==='muscu'){k+=(ACT.muscu[1]-1)*kg*(min??t.min)/60;if(t.cardio)k+=(ACT.velo[1]-1)*kg*t.cardio/60}
  else k+=((ACT[t.act]||ACT.tapis)[1]-1)*kg*(min??t.min)/60;return Math.round(k)};
@@ -408,9 +409,9 @@ function startSession(id){const t=tplById(id);if(!t)return;
  save();sessSheet()}
 function sessSheet(){const c=S.cur;if(!c)return closeSheet();
  const body=c.type==='cardio'?`<div class="card" style="margin-top:14px"><b>${esc((ACT[c.act]||ACT.tapis)[0])}</b><label class="f"><span>Durée (min)</span><input type="number" inputmode="numeric" data-cmin value="${c.min}"></label><div class="mut">≈ ${burn({type:'cardio',act:c.act,min:c.min})} kcal</div></div>`
- :c.ex.map((e,ei)=>`<div class="card"><div class="row sp"><b>${esc(e.n)}</b><button class="btn alt sm" data-addset="${ei}">+ série</button></div>${e.tip?`<div class="mut" style="color:var(--leaf)">${esc(e.tip)}</div>`:''}
-  <div class="set mut" style="font-size:13px"><span>#</span><span>Répétitions</span><span>Charge (kg)</span><span></span></div>
-  ${e.sets.map((s,si)=>`<div class="set ${s.ok?'ok':''}"><span class="mut">${si+1}</span><input type="number" inputmode="numeric" value="${esc(s.r)}" data-r="${ei}-${si}" aria-label="Répétitions série ${si+1}"><input type="number" step="0.5" inputmode="decimal" value="${esc(s.kg)}" data-kg="${ei}-${si}" placeholder="kg" aria-label="Charge série ${si+1}"><button class="chk ${s.ok?'on':''}" data-ok="${ei}-${si}" aria-label="Série faite">✓</button></div>`).join('')}</div>`).join('')
+ :c.ex.map((e,ei)=>`<div class="card"><div class="row sp"><b>${esc(e.n)}</b><button class="btn alt sm" data-addset="${ei}">+ série</button></div><div style="margin:2px 0 4px">${yt(e.n)}</div>${e.tip?`<div class="mut" style="color:var(--leaf)">${esc(e.tip)}</div>`:''}
+  <div class="set mut" style="font-size:13px"><span>#</span><span>Répétitions</span><span>Charge (kg)</span><span></span><span></span></div>
+  ${e.sets.map((s,si)=>`<div class="set ${s.ok?'ok':''}"><span class="mut">${si+1}</span><input type="number" inputmode="numeric" value="${esc(s.r)}" data-r="${ei}-${si}" aria-label="Répétitions série ${si+1}"><input type="number" step="0.5" inputmode="decimal" value="${esc(s.kg)}" data-kg="${ei}-${si}" placeholder="kg" aria-label="Charge série ${si+1}"><button class="chk ${s.ok?'on':''}" data-ok="${ei}-${si}" aria-label="Série faite">✓</button><button class="mut" data-delset="${ei}-${si}" aria-label="Supprimer la série ${si+1}" style="min-height:44px;font-size:18px">✕</button></div>`).join('')}</div>`).join('')
   +(c.cardio?`<div class="card row sp"><div><b>Vélo</b><div class="mut">${c.cardio} min après la séance</div></div><button class="chk ${c.cardioDone?'on':''}" data-act="velo" aria-label="Vélo fait">✓</button></div>`:'');
  openSheet(sh(esc(c.n),'<span class="num" id="clk" style="font-size:22px"></span>')+`<div class="wrap">${body}<div class="row" style="margin:18px 0"><button class="btn" data-act="finish" style="flex:1">Terminer la séance</button><button class="btn alt" data-act="abort">Abandonner</button></div></div>`,true);tick()}
 function tick(){const el=$('#clk');if(el&&S.cur){const m=Math.floor((Date.now()-S.cur.t0)/60000);el.textContent=m+' min'}}
@@ -437,7 +438,7 @@ function edDraw(isNew){const t=ED;const opts=Object.entries(LIB).map(([g,a])=>`<
  ${t.type==='cardio'?`<label class="f"><span>Activité</span><select data-ed="act">${['velo','boxe','tapis'].map(a=>`<option value="${a}" ${t.act===a?'selected':''}>${ACT[a][0]}</option>`).join('')}</select></label><label class="f"><span>Durée (min)</span><input type="number" data-ed="min" value="${t.min}"></label>`
  :`<label class="f"><span>Vélo après la séance (min, 0 = aucun)</span><input type="number" data-ed="cardio" value="${t.cardio||0}"></label>
  <h2>Exercices</h2><div class="ed mut" style="font-size:13px"><span>Exercice</span><span>Séries</span><span>Rép.</span></div>
- ${t.ex.map((e,i)=>`<div class="card" style="padding:10px"><div class="ed"><input data-exn="${i}" value="${esc(e.n)}" aria-label="Nom"><input type="number" data-exs="${i}" value="${e.s}" aria-label="Séries"><input type="number" data-exr="${i}" value="${e.r}" aria-label="Répétitions"></div><div class="row" style="justify-content:flex-end"><button class="btn alt sm" data-mv="${i}:-1" aria-label="Monter">↑</button><button class="btn alt sm" data-mv="${i}:1" aria-label="Descendre">↓</button><button class="btn alt sm" data-rmex="${i}">Retirer</button></div></div>`).join('')||'<p class="mut">Aucun exercice pour l’instant.</p>'}
+ ${t.ex.map((e,i)=>`<div class="card" style="padding:10px"><div class="ed"><input data-exn="${i}" value="${esc(e.n)}" aria-label="Nom"><input type="number" data-exs="${i}" value="${e.s}" aria-label="Séries"><input type="number" data-exr="${i}" value="${e.r}" aria-label="Répétitions"></div><div class="row" style="justify-content:flex-end">${yt(e.n)}<button class="btn alt sm" data-mv="${i}:-1" aria-label="Monter">↑</button><button class="btn alt sm" data-mv="${i}:1" aria-label="Descendre">↓</button><button class="btn alt sm" data-rmex="${i}">Retirer</button></div></div>`).join('')||'<p class="mut">Aucun exercice pour l’instant.</p>'}
  <div class="card"><label class="f" style="margin-top:0"><span>Ajouter depuis la liste</span><select data-addlib><option value="">Choisir un exercice…</option>${opts}</select></label><div class="row"><input data-custom placeholder="…ou tape un exercice" style="flex:1"><button class="btn alt" data-act="addcustom">Ajouter</button></div></div>`}
  <div class="row" style="margin:18px 0"><button class="btn" data-act="savetpl" style="flex:1">Enregistrer</button>${isNew?'':'<button class="btn alt" data-act="deltpl">Supprimer</button>'}</div></div>`,true)}
 function edSync(){document.querySelectorAll('[data-ed]').forEach(i=>{const k=i.dataset.ed;ED[k]=['min','cardio'].includes(k)?Number(i.value)||0:i.value});
@@ -478,6 +479,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
  if(D.edit){editSheet(D.edit);return}
  if(D.delw){S.weights=S.weights.filter(x=>x.d!==D.delw);save();render();return}
  if(D.ok){const[e,s]=D.ok.split('-').map(Number);const st=S.cur.ex[e].sets[s];st.ok=!st.ok;save();sessSheet();if(st.ok)restStart();return}
+ if(D.delset){const[e,i]=D.delset.split('-').map(Number);S.cur.ex[e].sets.splice(i,1);save();sessSheet();return}
  if(D.addset){const e=S.cur.ex[Number(D.addset)];const l=e.sets[e.sets.length-1]||{r:10,kg:''};e.sets.push({r:l.r,kg:l.kg,ok:false});save();sessSheet();return}
  if(D.rt!==undefined){const v=Number(D.rt);if(!v||!RT)RT=null;else RT.end+=v*1000;restDraw();return}
  if(D.edtype){edSync();ED.type=D.edtype;if(D.edtype==='cardio'){ED.act=ED.act||'tapis';ED.min=ED.min||30}else{ED.ex=ED.ex||[]}edDraw($('[data-new]')?.dataset.new==='1');return}
