@@ -396,7 +396,7 @@ const ICON={today:'<path d="M3 10h18M7 3v4M17 3v4M5 6h14a1 1 0 0 1 1 1v12a1 1 0 
 /* ---------- Navigation ---------- */
 let tab=(location.hash||'').slice(1)||'jour',selDay=dow(),repView='sem',repOff=0,shopOff=dow()>=4?1:0,spView='prog';
 const PERISH=['poulet','dinde','boeuf','porc','volaille_hachee'];
-function meatPlan(){const out=[];PLAN.forEach((day,i)=>SLOTS.forEach(([s])=>{const m=day[s];if(OUT[m[0]]||m[1]==='r')return;
+function meatPlan(){const out=[];const f0=fromDay();PLAN.forEach((day,i)=>SLOTS.forEach(([s])=>{const m=day[s];if(i<f0||OUT[m[0]]||m[1]==='r')return;
  R[m[0]].i.forEach(([k0,q0])=>{const[k,q]=sb(k0,q0);if(PERISH.includes(k))out.push({k,q:Math.round(q*m[1]),day:i,rec:m[0]})})}));return out}
 const TABS=[['jour','Aujourd’hui','today'],['repas','Repas','repas'],['courses','Courses','courses'],['sport','Sport','sport'],['poids','Poids','poids']];
 function nav(){$('#tabs').innerHTML=TABS.map(([id,l,ic])=>`<button data-tab="${id}" aria-current="${tab===id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[ic]}</svg>${l}</button>`).join('')}
@@ -450,10 +450,14 @@ function vRepas(){PWK=wkAdd(monday(),repOff);usePlan(PWK);const d=selDay,t=dayTo
  ${ECARTS.map(([id,l])=>`<div class="row" style="margin-top:6px"><button class="chk ${ec[id]?'on':''}" data-ec="${id}" aria-label="${esc(l)}" style="width:36px;height:36px">✓</button><span>${l}</span></div>`).join('')}
 </div>
  <h2>Toutes les recettes</h2>${Object.entries(R).filter(([id])=>okR(id)).map(([id,r])=>`<button class="card t" data-rec="${id}" data-por="1" style="display:block;width:100%;text-align:left"><b>${esc(r.n)}</b><div class="mut">${r.k} kcal · ${r.p} g prot. · ${esc(r.t)}</div></button>`).join('')}</div>`}
-const SHK=()=>wkAdd(monday(),shopOff);const SH=()=>{const k=SHK();if(!S.shop||typeof Object.values(S.shop)[0]==='boolean')S.shop={};return sh[k]=sh[k]||{}};
-function shopList(){const L={};SRC={};
- PLAN.forEach(day=>SLOTS.forEach(([s])=>{const m=day[s];if(OUT[m[0]]||m[1]==='r')return;
-  R[m[0]].i.forEach(([k0,q0])=>{const[k,q]=sb(k0,q0);if(!k)return;L[k]=(L[k]||0)+(q||0)*m[1];if(k!==k0)(SRC[k]=SRC[k]||new Set()).add(k0)})}));
+let restFrom=new Date().getHours()>=14?1:0,monPdj=true;
+const SHK=()=>shopOff==='r'?monday():wkAdd(monday(),shopOff);
+const SH=()=>{const k=shopOff==='r'?monday()+'-r':SHK();if(!S.shop||typeof Object.values(S.shop)[0]==='boolean')S.shop={};return S.shop[k]=S.shop[k]||{}};
+const fromDay=()=>shopOff==='r'?Math.min(7,dow()+restFrom):0;
+function shopList(){const L={};SRC={};const f0=fromDay();
+ const add=m=>R[m[0]].i.forEach(([k0,q0])=>{const[k,q]=sb(k0,q0);if(!k)return;L[k]=(L[k]||0)+(q||0)*m[1];if(k!==k0)(SRC[k]=SRC[k]||new Set()).add(k0)});
+ PLAN.forEach((day,i)=>{if(i<f0)return;SLOTS.forEach(([s])=>{const m=day[s];if(OUT[m[0]]||m[1]==='r')return;add(m)})});
+ if(shopOff==='r'&&monPdj){const P=planFor(wkAdd(monday(),1));const m=P[0].pdj;if(m&&!OUT[m[0]])add(m)}
  for(const k in L){const u=ING[AK(k)][2];if(['pièce','botte','gousse','c. à s.','c. à c.'].includes(u))L[k]=Math.ceil(L[k])}return L}
 let ORIG={},SRC={};const AK=k=>k;
 const unitQ=(k,q)=>{const u=ING[k][2];return u==='g'||u==='ml'?q/1000:q};
@@ -467,7 +471,9 @@ function vCourses(){const wk=SHK();usePlan(wk);const sh=SH();const L=shopList(),
  const mp=meatPlan();const cons=PERISH.filter(k=>mp.some(x=>x.k===k)).map(k=>{const u=mp.filter(x=>x.k===k);
   const fr=u.filter(x=>x.day===0),fz=u.filter(x=>x.day>0);
   return`<div class="ing"><span><b>${ING[k][0]}</b><span class="mut" style="display:block">${fr.length?'Lundi : '+fr.map(x=>x.q+' g').join('')+' au frigo · ':''}${fz.length?'Congeler : '+fz.map(x=>DAYL[x.day]+' '+x.q+' g').join(', '):''}</span></span></div>`}).join('');
- return head('Courses')+`<div class="wrap">${weekSeg('data-soff',shopOff)}
+ const rl=()=>{const a=new Date();a.setDate(a.getDate()+restFrom);const f=x=>x.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'});return'Du '+f(a)+' au dimanche soir'+(monPdj?' + petit-déj de lundi':'')};
+ return head('Courses')+`<div class="wrap"><div class="seg" role="group" aria-label="Période" style="margin-top:14px"><button data-soff="0" aria-pressed="${shopOff===0}">Semaine</button><button data-soff="r" aria-pressed="${shopOff==='r'}">Reste de la semaine</button><button data-soff="1" aria-pressed="${shopOff===1}">Prochaine</button></div>
+ ${shopOff==='r'?`<div class="row wr" style="margin-top:8px;gap:6px"><span class="mut" style="font-size:14px">À partir de</span><div class="seg"><button data-rfrom="0" aria-pressed="${restFrom===0}">Aujourd’hui</button><button data-rfrom="1" aria-pressed="${restFrom===1}">Demain</button></div><button class="btn alt sm" data-act="monpdj">${monPdj?'✓ ':''}Petit-déj de lundi</button></div><div class="mut" style="margin-top:4px">${rl()}</div>`:`<div class="mut" style="margin-top:4px">${wkLbl(shopOff)}</div>`}
  <details class="card" style="margin-top:14px"><summary style="cursor:pointer;min-height:36px;font-weight:600">À congeler en rentrant</summary>${cons}</details>
  <div class="row sp wr" style="margin-top:14px"><div class="seg" role="group" aria-label="Magasin"><button data-store="lec" aria-pressed="${st==='lec'}">Leclerc</button><button data-store="itm" aria-pressed="${st==='itm'}">Intermarché</button></div></div>
  <div class="kpis" style="margin-top:12px"><div><span class="mut">Estimé</span><span class="num">≈ ${Math.round(tot)} €</span></div><div><span class="mut">Dépensé</span><span class="num">${real?real.toFixed(2).replace('.',',')+' €':'–'}</span></div><div><span class="mut">Cochés</span><span class="num">${done}/${Object.keys(L).length}</span></div></div>
@@ -667,7 +673,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
  if(D.day){selDay=Number(D.day);render();return}
  if(D.rv){repView=D.rv;render();return}
  if(D.roff){repOff=Number(D.roff);render();return}
- if(D.soff){shopOff=Number(D.soff);render();return}
+ if(D.soff){shopOff=D.soff==='r'?'r':Number(D.soff);render();return}
+ if(D.rfrom){restFrom=Number(D.rfrom);render();return}
  if(D.pickday){const i=Number(D.pickday);openSheet(sh('Séance du '+DAYL[i])+`<div class="wrap" style="padding-top:12px">${[{id:'',n:'Repos'},...S.tpl].map(t=>`<button class="card" data-setday="${i}:${esc(t.id)}" style="display:block;width:100%;text-align:left;${(S.sched[i]||'')===t.id?'outline:2px solid var(--ink)':''}"><b>${esc(t.n)}</b></button>`).join('')}</div>`);return}
  if(D.setday){const[i,id]=D.setday.split(':');S.sched[Number(i)]=id;save();closeSheet();render();return}
  if(D.sw){const[i,sl]=D.sw.split(':');const m=S.plans[PWK][Number(i)][sl];const lbl=(SLOTS.find(x=>x[0]===sl)||[])[1];
@@ -723,6 +730,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
  if(a==='savetpl'){edSync();if(!ED.n.trim())ED.n='Séance';const i=S.tpl.findIndex(t=>t.id===ED.id);if(i>=0)S.tpl[i]=ED;else S.tpl.push(ED);ED=null;save();closeSheet();render();toast('Séance type enregistrée');return}
  if(a==='deltpl'){if(b.dataset.sure){S.tpl=S.tpl.filter(t=>t.id!==ED.id);S.sched=S.sched.map(x=>x===ED.id?'':x);ED=null;save();closeSheet();render()}else{b.dataset.sure=1;b.textContent='Confirmer ?'}return}
  if(a==='export'){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='la-forge-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
+ if(a==='monpdj'){monPdj=!monPdj;render();return}
  if(a==='addx'){xSheet();return}
  if(a==='xmanual'){const n=($('[data-xn]').value||'').trim(),k=Number($('[data-xk]').value),p=Number($('[data-xp]').value)||0;if(!n||!(k>0)){toast('Indique un nom et les calories');return}xAdd({n,q:'saisi à la main',k:Math.round(k),p:Math.round(p)});return}
  if(a==='enablepush'){enablePush();return}
@@ -730,7 +738,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
  if(a==='forgettok'){try{localStorage.removeItem(GHK)}catch(e){}setSheet();return}
  if(a==='testpush'){navigator.serviceWorker.ready.then(r=>r.showNotification('La Forge',{body:'Les notifications fonctionnent.',icon:'icons/app-192.png'})).catch(()=>toast('Test impossible'));return}
  if(a==='itemprices'){S.settings.itemPrices=!S.settings.itemPrices;save();render();return}
- if(a==='unshop'){S.shop[SHK()]={};save();render();return}
+ if(a==='unshop'){const sh=SH();for(const k in sh)delete sh[k];save();render();return}
  if(a==='copy'){usePlan(SHK());const sh=SH();const L=shopList();const txt=Object.keys(RAY).map(g=>{const ks=Object.keys(L).filter(k=>ING[AK(k)][1]===g&&!sh[k]);return ks.length?RAY[g].toUpperCase()+'\n'+ks.map(k=>'- '+ING[AK(k)][0]+(ING[AK(k)][2]?' : '+fmtQ(L[k],ING[AK(k)][2]):'')).join('\n'):''}).filter(Boolean).join('\n\n');
   navigator.clipboard.writeText(txt).then(()=>toast('Liste copiée')).catch(()=>toast('Copie refusée par le navigateur'));return}
 });
