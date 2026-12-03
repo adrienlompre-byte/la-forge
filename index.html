@@ -461,6 +461,19 @@ function stockBudget(){const st=STK();const b={};if(!st)return b;for(const k in 
 const fits=(n,b)=>Object.entries(n).every(([k,q])=>(b[k]||0)>=q*0.85-1e-9);
 const take=(n,b)=>{for(const k in n)b[k]=(b[k]||0)-n[k]};
 const lacks=(n,b)=>Object.entries(n).filter(([k,q])=>(b[k]||0)<q*0.85).map(([k])=>ING[k][0].toLowerCase());
+function affected(){const wk=monday();const P=planFor(wk);const d0=dow(),h=new Date().getHours();const lim={pdj:10,dej:14,col:17,din:22};const out=[];
+ for(let i=d0;i<7;i++)for(const[sl,lbl]of SLOTS){if(i===d0&&h>=lim[sl])continue;const m=P[i][sl];if(!m||OUT[m[0]]||m[1]==='r')continue;const ms=missingFor(m[0]);if(ms.length)out.push({i,sl,lbl,id:m[0],por:m[1],ms})}return out}
+function sugSheet(){const A=affected();if(!A.length){closeSheet();render();toast('Tous tes repas se font avec tes courses');return}
+ const wk=monday();const P=S.plans[wk];const used=new Set(P.flatMap(d=>SLOTS.map(([s])=>d[s]&&d[s][0])));
+ const card=x=>{const swaps=[];x.ms.forEach(k=>(ALT[k]||[]).forEach(([a],j)=>{if(!DIS()[a])swaps.push({k,a,j,ok:inStock(a)})}));swaps.sort((p,q)=>q.ok-p.ok);
+  const pool=x.sl==='pdj'?[...PDJ_W,...PDJ_E]:x.sl==='col'?['shaker',...COL_R]:x.sl==='dej'?[...LUN,...DIN,...SAT]:[...DIN,...SAT];
+  const recs=pool.filter(id=>id!==x.id&&okR(id)&&!missingFor(id).length).sort((p,q)=>((MAIN[q]===MAIN[x.id])-(MAIN[p]===MAIN[x.id]))||(used.has(p)-used.has(q))).slice(0,3);
+  const btn=(a,t,sub)=>`<button class="card" data-sg="${a}" style="display:block;width:100%;text-align:left;margin:6px 0;box-shadow:none;border:1px solid var(--line)"><b>${t}</b>${sub?`<div class="mut" style="font-size:13px">${sub}</div>`:''}</button>`;
+  return`<div class="card"><div class="mut" style="font-size:13px">${DAYL[x.i]} · ${x.lbl.toLowerCase()}</div><b>${esc(R[x.id].n)}</b><div class="mut" style="font-size:14px;color:var(--warn)">Il manque : ${x.ms.map(k=>esc(ING[k][0].toLowerCase())).join(', ')}</div>
+  ${swaps.slice(0,3).map(w=>btn(`sub:${x.i}:${x.sl}:${w.k}:${w.j}`,'Garder la recette avec '+esc(ING[w.a][0].toLowerCase()),w.ok?'Tu en as':'À acheter')).join('')}
+  ${recs.map(id=>btn(`rec:${x.i}:${x.sl}:${id}`,esc(R[id].n),`${R[id].k} kcal · ${R[id].p} g prot. · faisable avec tes courses${MAIN[id]&&MAIN[id]===MAIN[x.id]?' · même viande':''}`)).join('')}
+  <div class="row wr" style="gap:6px;margin-top:6px">${['resto','fam','skip'].map(k=>`<button class="btn alt sm" data-sg="out:${x.i}:${x.sl}:${k}">${OUT[k]}</button>`).join('')}</div></div>`};
+ openSheet(sh('Suggestions pour tes repas')+`<div class="wrap" style="padding-top:12px"><p class="mut" style="margin:0">${A.length>1?A.length+' repas d’ici dimanche ne se font pas':'Un repas d’ici dimanche ne se fait pas'} avec tes courses. Choisis une solution :</p>${A.map(card).join('')}</div>`,true)}
 function adaptMeals(){const wk=monday();const P=planFor(wk);const d0=dow(),h=new Date().getHours();const lim={pdj:10,dej:14,col:17,din:22};const changed=[],stuck=[];
  const slots=[];for(let i=d0;i<7;i++)for(const[sl,lbl]of SLOTS){if(i===d0&&h>=lim[sl])continue;const m=P[i][sl];if(!m||OUT[m[0]]||m[1]==='r')continue;slots.push({i,sl,lbl})}
  const B=stockBudget();const bad=[];
@@ -497,7 +510,7 @@ function vCourses(){const wk=SHK();usePlan(wk);const sh=SH();const ST=shopOff!==
  ${shopOff==='r'?`<div class="row wr" style="margin-top:8px;gap:6px"><span class="mut" style="font-size:14px">À partir de</span><div class="seg"><button data-rfrom="0" aria-pressed="${restFrom===0}">Aujourd’hui</button><button data-rfrom="0.5" aria-pressed="${restFrom===0.5}">Ce soir</button><button data-rfrom="1" aria-pressed="${restFrom===1}">Demain</button></div><button class="btn alt sm" data-act="monpdj">${monPdj?'✓ ':''}Petit-déj de lundi</button></div><div class="mut" style="margin-top:4px">${rl()}</div>`:`<div class="mut" style="margin-top:4px">${wkLbl(shopOff)}</div>`}
  ${ST?`<div class="card" style="margin-top:14px"><b>Courses validées ✓</b><div class="mut" style="font-size:14px">Liste figée le ${new Date(ST.ts).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}. Touche ✓ sur ce que tu n’as pas trouvé.</div>
  ${Object.keys(ST.extra||{}).length?`<div class="row wr" style="gap:6px;margin-top:8px"><span class="mut" style="font-size:14px">Aussi à la maison :</span>${Object.keys(ST.extra).map(k=>`<button class="btn alt sm" data-unextra="${k}">${esc(ING[k][0])} ✕</button>`).join('')}</div>`:''}
- <div class="row wr" style="margin-top:8px"><button class="btn" data-act="adapt">Adapter mes repas à mes courses</button><button class="btn alt sm" data-act="home">J’ai aussi à la maison…</button><button class="btn alt sm" data-act="unstock">Rouvrir la liste</button></div></div>`
+ <div class="row wr" style="margin-top:8px"><button class="btn" data-act="sugg">Suggestions de repas</button><button class="btn alt sm" data-act="adapt">Tout adapter automatiquement</button><button class="btn alt sm" data-act="home">J’ai aussi à la maison…</button><button class="btn alt sm" data-act="unstock">Rouvrir la liste</button></div></div>`
  :shopOff!==1?`<button class="btn" data-act="stock" style="width:100%;margin-top:14px;background:#111;color:#fff">✓ Valider mes courses</button>`:''}
  <details class="card" style="margin-top:14px"><summary style="cursor:pointer;min-height:36px;font-weight:600">À congeler en rentrant</summary>${cons}</details>
  <div class="row sp wr" style="margin-top:14px"><div class="seg" role="group" aria-label="Magasin"><button data-store="lec" aria-pressed="${st==='lec'}">Leclerc</button><button data-store="itm" aria-pressed="${st==='itm'}">Intermarché</button></div></div>
@@ -732,7 +745,12 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   save();closeSheet();render();toast(a==='dis'?ING[k][0]+' : noté, tu n’en auras plus':a==='back'?ING[k][0]+' remis':'Liste mise à jour');return}
  if(D.extra){const st=STK();st.extra=st.extra||{};st.extra[D.extra]=1;save();toast(ING[D.extra][0]+' ajouté');b.style.opacity=.4;return}
  if(D.unextra){delete STK().extra[D.unextra];save();render();return}
- if(D.miss){const st=STK();st.miss[D.miss]=!st.miss[D.miss];save();render();return}
+ if(D.miss){const st=STK();st.miss[D.miss]=!st.miss[D.miss];save();render();if(st.miss[D.miss]&&affected().length)sugSheet();return}
+ if(D.sg){const[t,i,sl,a,j]=D.sg.split(':');const wk=monday();const P=S.plans[wk];const n=Number(i);
+  if(t==='sub'){S.subs=S.subs||{};(S.subs[wk]=S.subs[wk]||{})[a]=Number(j);usePlan(wk)}
+  else if(t==='rec'){const por=P[n][sl][1];P[n][sl]=[a,por];if(por===2&&n<6&&P[n+1].dej[1]==='r')P[n+1].dej=[a,'r']}
+  else if(t==='out')setOut(wk,n,sl,a);
+  save();toast('C’est noté');sugSheet();return}
  if(D.shop){const sh=SH();sh[D.shop]=!sh[D.shop];save();render();return}
  if(D.start){if(S.cur){sessSheet();return}startSession(D.start);return}
  if(D.edit){editSheet(D.edit);return}
@@ -759,12 +777,13 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
  if(a==='savetpl'){edSync();if(!ED.n.trim())ED.n='Séance';const i=S.tpl.findIndex(t=>t.id===ED.id);if(i>=0)S.tpl[i]=ED;else S.tpl.push(ED);ED=null;save();closeSheet();render();toast('Séance type enregistrée');return}
  if(a==='deltpl'){if(b.dataset.sure){S.tpl=S.tpl.filter(t=>t.id!==ED.id);S.sched=S.sched.map(x=>x===ED.id?'':x);ED=null;save();closeSheet();render()}else{b.dataset.sure=1;b.textContent='Confirmer ?'}return}
  if(a==='export'){const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='la-forge-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
- if(a==='stock'){usePlan(SHK());const L=shopList();S.stock=S.stock||{};S.stock[monday()]={items:L,miss:{},ts:Date.now()};save();render();toast('Liste figée : décoche ce qui manque, puis adapte tes repas');return}
+ if(a==='stock'){usePlan(SHK());const L=shopList();S.stock=S.stock||{};S.stock[monday()]={items:L,miss:{},ts:Date.now()};save();render();toast('Courses validées : touche ✓ sur ce qui manque, l’appli te proposera des solutions');return}
  if(a==='unstock'){if(b.dataset.sure){delete S.stock[monday()];save();render()}else{b.dataset.sure=1;b.textContent='Sûr ?'}return}
  if(a==='adapt'){const r=adaptMeals();save();render();openSheet(sh('Repas adaptés')+`<div class="wrap" style="padding-top:12px">${r.changed.length?`<div class="card"><b>Changés</b>${r.changed.map(x=>`<div class="ing"><span>${esc(x)}</span></div>`).join('')}</div>`:''}${!r.changed.length&&!r.stuck.length?'<div class="card">Tous tes repas jusqu’à dimanche se font avec ce que tu as acheté.</div>':''}${r.stuck.length?`<div class="card"><b>Pas assez d’ingrédients pour</b>${r.stuck.map(x=>`<div class="ing"><span>${esc(x)}</span></div>`).join('')}<div class="mut" style="font-size:14px;margin-top:8px">Ajoute ce que tu as d’autre avec « J’ai aussi à la maison… » puis relance, ou passe ce repas en Restaurant / Sauté avec le bouton ↻ du repas.</div></div>`:''}</div>`);return}
  if(a==='home'){const ks=Object.keys(ING).filter(k=>ING[k][1]!=='pla'&&ING[k][2]).sort((x,y)=>ING[x][0].localeCompare(ING[y][0],'fr'));
   openSheet(sh('J’ai aussi à la maison')+`<div class="wrap" style="padding-top:12px"><input data-hq placeholder="Rechercher un aliment" style="width:100%"><div class="exgrid" id="hres" style="margin-top:10px">${ks.map(k=>`<button class="exrow" data-extra="${k}" data-nm="${esc(ING[k][0].toLowerCase())}"><span class="nm">${esc(ING[k][0])}</span><b style="font-size:20px">+</b></button>`).join('')}</div></div>`);return}
  if(a==='forceupd'){toast('Mise à jour…');(async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update();const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()})();return}
+ if(a==='sugg'){usePlan(monday());sugSheet();return}
  if(a==='monpdj'){monPdj=!monPdj;render();return}
  if(a==='addx'){xSheet();return}
  if(a==='xmanual'){const n=($('[data-xn]').value||'').trim(),k=Number($('[data-xk]').value),p=Number($('[data-xp]').value)||0;if(!n||!(k>0)){toast('Indique un nom et les calories');return}xAdd({n,q:'saisi à la main',k:Math.round(k),p:Math.round(p)});return}
