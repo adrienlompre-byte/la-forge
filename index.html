@@ -304,14 +304,16 @@ function setOut(wk,i,slot,kind){const P=S.plans[wk];const m=P[i][slot];
  if(slot==='din'&&m[1]===2&&i<6&&P[i+1].dej[1]==='r')P[i+1].dej=[pickNot(LUN,null),1];
  if(slot==='dej'&&m[1]==='r'&&i>0&&P[i-1].din[1]===2)P[i-1].din=[P[i-1].din[0],1];
  P[i][slot]=[kind]}
-function planMeal(wk,i,slot){const P=S.plans[wk];const used=new Set(P.map(d=>d.din[0]));
+function planMeal(wk,i,slot){stockOn=wk===monday();try{return planMeal0(wk,i,slot)}finally{stockOn=false}}
+function planMeal0(wk,i,slot){const P=S.plans[wk];const used=new Set(P.map(d=>d.din[0]));
  const pool=slot==='pdj'?[...PDJ_W,...PDJ_E]:slot==='col'?['shaker',...COL_R]:slot==='dej'?LUN:okPool(DIN).filter(x=>!used.has(x));P[i][slot]=[pickNot(pool,null),1]}
 function usePlan(wk){PLAN=planFor(wk);CURWK=wk;SUBS=(S.subs||{})[wk]||{};return PLAN}
 const DIS=()=>S.dislike||{};
 function sb(k,q){const i=SUBS[k];if(i==='x')return[null,0];
  if(i!=null&&ALT[k]&&ALT[k][i]){const[k2,r]=ALT[k][i];return[k2,q==null?q:q*r]}
  if(DIS()[k]){const a=(ALT[k]||[]).find(([x])=>!DIS()[x]);return a?[a[0],q==null?q:q*a[1]]:[null,0]}return[k,q]}
-const okR=id=>!R[id].i.some(([k])=>DIS()[k]);
+let stockOn=false;
+const okR=id=>!R[id].i.some(([k])=>DIS()[k])&&!(stockOn&&STK()&&missingFor(id).length);
 const okPool=a=>{const f=a.filter(okR);return f.length?f:a};
 // ---- Générateur de semaine ----
 const DIN=['poulet_quinoa','chili','tofu_four','boulettes_dahl','papillote','curry_poulet','bolognaise','tandoori','parmentier','wok_dinde','tempeh_four','poulet_lentilles','porc_pois'];
@@ -345,14 +347,16 @@ const PLAN0=[
 function applyDislikes(){for(const wk of [monday(),wkAdd(monday(),1)]){const P=(S.plans||{})[wk];if(!P)continue;
   P.forEach((day,i)=>SLOTS.forEach(([sl])=>{const m=day[sl];if(!m||OUT[m[0]]||m[1]==='r'||okR(m[0]))return;if(sl==='din')swapDin(wk,i);else swapMeal(wk,i,sl)}))}}
 const pickNot=(arr,cur)=>{const o=okPool(arr).filter(x=>x!==cur);const p=o.length?o:arr.filter(x=>x!==cur);return p[Math.floor(Math.random()*p.length)]};
-function swapMeal(wk,i,slot){const P=S.plans[wk];const m=P[i][slot];if(!m||OUT[m[0]])return;
+function swapMeal(wk,i,slot){stockOn=wk===monday();try{return swapMeal0(wk,i,slot)}finally{stockOn=false}}
+function swapMeal0(wk,i,slot){const P=S.plans[wk];const m=P[i][slot];if(!m||OUT[m[0]])return;
  if(slot==='pdj'){P[i].pdj=[pickNot([...PDJ_W,...PDJ_E],m[0]),1];return}
  if(slot==='col'){P[i].col=[pickNot(['shaker',...COL_R],m[0]),1];return}
  if(slot==='din'){swapDin(wk,i);return}
  if(slot==='dej'){if(m[1]==='r'&&i>0){P[i-1].din=[P[i-1].din[0],1]}P[i].dej=[pickNot(LUN,m[0]),1]}}
 function regenWeek(wk){S.plans[wk]=genWeek(wk+':'+Date.now(),S.plans[wkAdd(wk,-1)]||null)}
-function swapDin(wk,i){const P=S.plans[wk];const used=new Set(P.map(d=>d.din[0]));
- if(i===5){const opts=SAT.filter(x=>x!==P[5].din[0]);P[5].din=[opts[Math.floor(Math.random()*opts.length)],1];return}
+function swapDin(wk,i){const o=stockOn;stockOn=wk===monday();try{return swapDin0(wk,i)}finally{stockOn=o}}
+function swapDin0(wk,i){const P=S.plans[wk];const used=new Set(P.map(d=>d.din[0]));
+ if(i===5){const opts=okPool(SAT).filter(x=>x!==P[5].din[0]);P[5].din=[opts[Math.floor(Math.random()*opts.length)],1];return}
  const opts=okPool(DIN).filter(x=>!used.has(x)&&MAIN[x]!==MAIN[P[i-1]?.din[0]]&&MAIN[x]!==MAIN[P[i+1]?.din[0]]);const pick=(opts.length?opts:DIN.filter(x=>!used.has(x)))[Math.floor(Math.random()*Math.max(1,opts.length))];
  if(!pick)return;P[i].din=[pick,2];P[i+1].dej=[pick,'r']}
 let PWK=null;
@@ -408,7 +412,7 @@ const MICO={pdj:'<path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 
 function mealCard(d,slot,label,dateKey){const m=mealOf(d,slot);
  if(OUT[m[0]])return`<div class="card meal"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MICO[slot]}</svg></span>${swBtn(d,slot)}<div class="t"><span class="mut">${label}</span><b>${OUT[m[0]]}</b>${m[0]==='skip'?'':'<span class="mut">Légumes, protéines, peu de sauce</span>'}</div></div>`;
  const r=R[m[0]];const on=dateKey&&S.eaten[dateKey]?.[slot];
- const tag=m[1]==='r'?'<span class="pill g">Reste d’hier</span>':m[1]===2?'<span class="pill y">×2</span>':'';
+ const tag=m[1]==='r'?'<span class="pill g">Reste d’hier</span>':m[1]===2?'<span class="pill y">À cuisiner pour 2 repas : ce soir + demain midi</span>':'';
  return`<div class="card meal"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MICO[slot]}</svg></span>${dateKey?`<button class="chk ${on?'on':''}" data-eat="${slot}" aria-label="Marquer comme mangé">✓</button>`:''}${swBtn(d,slot)}<button class="t" data-rec="${m[0]}" data-por="${m[1]==='r'?1:m[1]}"><span class="mut">${label}</span><b>${esc(r.n)}</b><span class="mut">${r.k} kcal · ${r.p} g prot.</span>${tag?`<div>${tag}</div>`:''}${dateKey&&m[1]!=='r'&&missingFor(m[0]).length?`<div class="mut" style="font-size:13px;color:var(--warn)">Manque : ${missingFor(m[0]).map(k=>esc(ING[k][0].toLowerCase())).join(', ')}</div>`:''}</button></div>`}
 function dayTotals(d){let k=0,p=0;for(const[s]of SLOTS){const m=PLAN[d][s];if(!OUT[m[0]]){k+=R[m[0]].k;p+=R[m[0]].p}}return{k,p}}
 function vJour(){PWK=monday();usePlan(PWK);const d=dow(),key=today();const e=S.eaten[key]||{};let k=0,p=0;
@@ -585,9 +589,9 @@ const TOK={poireau:'poireaux?',carotte:'carottes?',lentilles_c:'lentilles corail
 function stepTxt(r,x){r.i.forEach(([k0])=>{const[k]=sb(k0,1);if(k===k0||!TOK[k0])return;const re=new RegExp('('+TOK[k0]+')','gi');x=x.replace(re,k?ING[k][0].toLowerCase():'(sans '+ING[k0][0].toLowerCase()+')')});return x}
 function recSheet(id,por){const r=R[id];por=Number(por)||1;
  openSheet(sh(esc(r.n))+`<div class="wrap"><div class="row wr" style="margin:12px 0"><span class="pill">${esc(r.t)}</span><span class="pill g">${r.p} g prot.</span><span class="pill">${r.k} kcal</span><span class="pill">G ${r.g} g · L ${r.l} g</span></div>
- <p class="mut">Valeurs pour 1 portion.${por>1?` Ingrédients pour <b>${por} portions</b> : une ce soir, une en boîte pour demain midi (ajoute l’huile crue au moment de manger).`:''}</p>
- <h2>Ingrédients</h2>${r.i.map(([k0,q0])=>{const[k,q]=sb(k0,q0);if(!k)return`<div class="ing"><span class="mut"><s>${esc(ING[k0][0])}</s> · retiré</span><span></span></div>`;return`<div class="ing"><span>${esc(ING[k][0])}${k!==k0?`<span class="mut" style="display:block;font-size:13px">à la place de : ${esc(ING[k0][0])}</span>`:''}</span><span>${q?fmtQ(Math.round(q*por*100)/100,ING[k][2]):'selon ton goût'}</span></div>`}).join('')}
- <h2>Préparation</h2><ol class="steps">${r.s.map(x=>`<li>${esc(stepTxt(r,x))}</li>`).join('')}</ol>${r.x?`<div class="note">${esc(r.x)}</div>`:''}
+ ${por>1?`<div class="note" style="background:#fbefc4;color:#3d3313"><b>Tu cuisines pour 2 repas : ce soir + demain midi.</b><br>Prépare tout, mange la moitié ce soir, et mets l’autre moitié en boîte pour demain midi.</div>`:'<p class="mut">Quantités et valeurs pour 1 assiette.</p>'}
+ <h2>Ingrédients${por>1?' <span class="mut" style="font-size:14px;font-weight:500">pour 1 assiette · total à cuisiner ×'+por+'</span>':''}</h2>${r.i.map(([k0,q0])=>{const[k,q]=sb(k0,q0);if(!k)return`<div class="ing"><span class="mut"><s>${esc(ING[k0][0])}</s> · retiré</span><span></span></div>`;const ms=STK()&&!inStock(k);return`<div class="ing"><span>${esc(ING[k][0])}${k!==k0?`<span class="mut" style="display:block;font-size:13px">à la place de : ${esc(ING[k0][0])}</span>`:''}${ms?`<span style="display:block;font-size:13px;color:var(--warn)">pas dans tes courses</span>`:''}</span><span>${q?`<b>${fmtQ(Math.round(q*100)/100,ING[k][2])}</b>${por>1?`<span class="mut" style="display:block;font-size:13px;text-align:right">${fmtQ(Math.round(q*por*100)/100,ING[k][2])} à cuisiner</span>`:''}`:'selon ton goût'}</span></div>`}).join('')}
+ <h2>Préparation</h2><ol class="steps">${r.s.map(x=>`<li>${esc(stepTxt(r,x))}</li>`).join('')}${por>1?'<li><b>Sépare en deux :</b> une assiette pour ce soir, une boîte au frigo pour demain midi.</li>':''}</ol>${r.x?`<div class="note">${esc(r.x)}</div>`:''}
  <div class="note">Cuisson sans matière grasse, huile ajoutée crue ; pas de produits laitiers, de sucre ajouté ni de farine blanche. Et mâche bien.</div></div>`)}
 /* séance en cours */
 let RT=null,rti=null,clock=null;
