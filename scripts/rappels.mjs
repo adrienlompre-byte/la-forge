@@ -5,7 +5,9 @@ if (!raw) { console.log('Pas de configuration PUSH_CONFIG : rien à envoyer.'); 
 const c = JSON.parse(raw);
 const p = Object.fromEntries(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   .formatToParts(new Date()).filter(x => x.type !== 'literal').map(x => [x.type, Number(x.value)]));
-const h = p.hour, slot = p.minute < 30 ? 0 : 30, mins = h * 60 + slot;
+// Créneau le plus proche (:00 ou :30), pour tolérer les retards de déclenchement.
+let tot = p.hour * 60 + p.minute; tot = Math.round(tot / 30) * 30 % 1440;
+const h = Math.floor(tot / 60), slot = tot % 60, mins = tot;
 const force = process.env.FORCE === '1';
 if (!force && (h < (c.debut ?? 8) || h >= (c.fin ?? 21))) { console.log(`Hors plage horaire (${h} h).`); process.exit(0); }
 const eau = force || (c.eau === 30) || (c.eau === 60 && slot === 0);
@@ -17,7 +19,9 @@ const M = ['Lève-toi et marche 5 minutes.', 'Petit tour : 5 minutes debout, ça
 const body = eau && marche ? `${pick(M)} Et bois un verre d’eau.` : eau ? pick(E) : pick(M);
 webpush.setVapidDetails('https://adrienlompre-byte.github.io/la-forge/', c.pub, c.priv);
 try {
-  await webpush.sendNotification(c.sub, JSON.stringify({ title: 'La Forge', body, tag: eau && !marche ? 'eau' : 'marche' }), { TTL: 1500 });
+  // Même étiquette pour un même créneau : si deux déclencheurs passent, la 2e notification remplace la 1re sans re-sonner.
+const day = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+await webpush.sendNotification(c.sub, JSON.stringify({ title: 'La Forge', body, tag: force ? 'test' : `rappel-${day}-${mins}` }), { TTL: 1500, urgency: 'high' });
   console.log('Rappel envoyé :', body);
 } catch (e) {
   console.error('Échec de l’envoi', e.statusCode || '', e.body || e.message);

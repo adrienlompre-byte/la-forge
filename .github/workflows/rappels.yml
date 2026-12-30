@@ -1,12 +1,22 @@
 name: Rappels
 on:
+  # Secours : GitHub lance ces tâches avec beaucoup de retard, voire pas du tout.
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '7,37 * * * *'
+  # Déclencheur principal : cron-job.org appelle ce workflow toutes les 30 min, à l'heure.
   workflow_dispatch:
+    inputs:
+      test:
+        description: 'Envoyer une notification de test, hors plage horaire'
+        required: false
+        default: 'non'
 jobs:
   rappel:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: rappel
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,4 +26,4 @@ jobs:
       - run: node scripts/rappels.mjs
         env:
           PUSH_CONFIG: ${{ secrets.PUSH_CONFIG }}
-          FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          FORCE: ${{ github.event.inputs.test == 'oui' && '1' || '' }}
