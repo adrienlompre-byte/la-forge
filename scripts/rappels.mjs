@@ -21,7 +21,7 @@ webpush.setVapidDetails('https://adrienlompre-byte.github.io/la-forge/', c.pub, 
 try {
   // Même étiquette pour un même créneau : si deux déclencheurs passent, la 2e notification remplace la 1re sans re-sonner.
 const day = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
-await webpush.sendNotification(c.sub, JSON.stringify({ title: 'La Forge', body, tag: force ? 'test' : `rappel-${day}-${mins}` }), { TTL: 1500, urgency: 'high' });
+await webpush.sendNotification(c.sub, JSON.stringify({ title: 'La Forge', body, tag: force ? 'test' : `rappel-${day}-${mins}`, until: Date.now() + 40 * 60000, debut: force ? 0 : (c.debut ?? 8), fin: force ? 24 : (c.fin ?? 21) }), { TTL: 1500, urgency: 'high' });
   console.log('Rappel envoyé :', body);
 } catch (e) {
   console.error('Échec de l’envoi', e.statusCode || '', e.body || e.message);
